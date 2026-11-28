@@ -1,0 +1,51 @@
+name: CI + Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: TypeScript build
+        run: npm run build
+
+      - name: Setup Java (per APK, pronto per il futuro)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Android SDK (per APK, pronto per il futuro)
+        uses: android-actions/setup-android@v3
+
+      - name: Sync Capacitor (salta se android/ non esiste ancora)
+        run: |
+          if [ -d "android" ]; then
+            npx cap sync android
+          else
+            echo "Cartella android/ non ancora presente, salto."
+          fi
+
+      - name: Build APK (salta se android/ non esiste ancora)
+        if: ${{ hashFiles('android/**') != '' }}
+        working-directory: android
+        run: ./gradlew assembleDebug
+
+      - name: Upload APK (salta se non generato)
+        if: ${{ hashFiles('android/app/build/outputs/apk/debug/*.apk') != '' }}
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk
