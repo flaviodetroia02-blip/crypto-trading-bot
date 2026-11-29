@@ -10,6 +10,9 @@ build/
 .next/
 *.tsbuildinfo
 
+# Dati locali del bot (posizioni, trade, storico)
+data/
+
 # Android (futuro)
 android/app/build/
 android/.gradle/

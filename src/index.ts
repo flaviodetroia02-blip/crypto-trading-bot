@@ -4,7 +4,10 @@ import { BinanceMarketStream } from './data/binance.stream';
 import { buildSystemPrompt } from './ai/prompt';
 import { DeepSeekClient } from './ai/deepseek.client';
 import { RiskGate, DEFAULT_LIMITS } from './risk/risk-gate';
-import { Executor, InMemoryPositionStore } from './execution/executor';
+import { Executor } from './execution/executor';
+import { FilePositionStore } from './execution/file-store';
+
+const LOCAL_USER_ID = 'local-user';
 
 function sanityCheckIndicators(): void {
   const closes = [100, 101, 102, 101, 103, 104, 103, 105, 104, 106, 107, 105, 108, 109, 110];
@@ -18,7 +21,7 @@ function sanityCheckIndicators(): void {
 }
 
 async function main(): Promise<void> {
-  console.log('=== Crypto Trading Bot — FASE 5 ===');
+  console.log('=== Crypto Trading Bot — FASE 6 (persistenza locale) ===');
   console.log('Modalità default: DEMO\n');
 
   console.log('[1] Indicatori tecnici');
@@ -40,11 +43,15 @@ async function main(): Promise<void> {
   );
   console.log('  BUY con SL troppo vicino ->', badVerdict);
 
-  console.log('\n[3] Executor DEMO in-memory');
-  const store = new InMemoryPositionStore();
+  console.log('\n[3] Executor DEMO con persistenza su file');
+  const store = new FilePositionStore('./data');
   const executor = new Executor('DEMO', store);
+
+  const before = await store.findOpenPositions(LOCAL_USER_ID, 'DEMO');
+  console.log('  Posizioni aperte prima del test:', before.length);
+
   const trade = await executor.execute({
-    userId: 'demo-user',
+    userId: LOCAL_USER_ID,
     symbol: 'BTCUSDT',
     azione: 'BUY',
     price: 50_000,
@@ -52,7 +59,13 @@ async function main(): Promise<void> {
     stopLoss: 48_000,
     takeProfit: 54_000,
   });
-  console.log('  Trade aperto:', trade);
+  console.log('  Nuovo trade aperto e salvato:', trade?.id);
+
+  const after = await store.findOpenPositions(LOCAL_USER_ID, 'DEMO');
+  console.log('  Posizioni aperte dopo il test:', after.length);
+  for (const p of after) {
+    console.log(`   - ${p.symbol} ${p.side} qty=${p.quantity.toFixed(6)} entry=${p.entryPrice}`);
+  }
 
   console.log('\n[4] DeepSeek');
   if (process.env.DEEPSEEK_API_KEY) {
