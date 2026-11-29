@@ -47,13 +47,15 @@ export class DeepSeekClient {
   constructor(apiKey: string) {
     this.client = new OpenAI({
       apiKey,
-      baseURL: 'https://api.deepseek.com',
+      baseURL: 'https://api.groq.com/openai/v1',
     });
   }
 
   async ask(systemPrompt: string, userPayload: unknown): Promise<DeepSeekDecision> {
+    const model = process.env.GROQ_MODEL ?? 'llama-3.3-70b-versatile';
+
     const completion = await this.client.chat.completions.create({
-      model: 'deepseek-chat',
+      model,
       messages: [
         { role: 'system', content: systemPrompt },
         { role: 'user', content: JSON.stringify(userPayload) },
@@ -64,15 +66,15 @@ export class DeepSeekClient {
     });
 
     if (completion.choices.length === 0) {
-      throw new Error('DeepSeek non ha restituito scelte');
+      throw new Error('Groq non ha restituito scelte');
     }
     const choice = completion.choices[0];
     if (choice.finish_reason !== 'stop') {
-      throw new Error(`Risposta DeepSeek incompleta: ${choice.finish_reason}`);
+      throw new Error(`Risposta Groq incompleta: ${choice.finish_reason}`);
     }
     const raw = choice.message.content;
     if (!raw || raw.trim().length === 0) {
-      throw new Error('DeepSeek ha restituito content vuoto');
+      throw new Error('Groq ha restituito content vuoto');
     }
     const parsed: unknown = JSON.parse(raw);
     return DecisionSchema.parse(parsed);

@@ -2,11 +2,12 @@
   "name": "crypto-trading-bot",
   "version": "0.1.0",
   "private": true,
-  "description": "Bot di trading crypto con DeepSeek AI (DEMO/REAL)",
+  "description": "Bot di trading crypto con AI gratuita (DEMO/REAL)",
   "type": "module",
   "scripts": {
     "dev": "tsx watch src/index.ts",
     "start": "tsx src/index.ts",
+    "test:ai": "tsx src/ai/test-deepseek.ts",
     "build": "tsc --noEmit",
     "typecheck": "tsc --noEmit"
   },
